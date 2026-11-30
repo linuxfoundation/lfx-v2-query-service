@@ -262,6 +262,9 @@ func (s *ResourceSearch) QueryResources(ctx context.Context, criteria model.Sear
 		// filter, instead of OpenFGA, to filter results for performance.
 		slog.DebugContext(ctx, "anonymous user detected, applying public-only filter")
 		criteria.PublicOnly = true
+		if err := validateAnonymousCriteria(criteria); err != nil {
+			return nil, err
+		}
 	}
 
 	// If filter_grants=direct is requested, resolve the user's direct FGA grants and
@@ -383,6 +386,12 @@ func (s *ResourceSearch) QueryResources(ctx context.Context, criteria model.Sear
 // filterAndCheckPage applies the optional CEL filter to one raw page and then
 // the access check, returning only the resources the principal may see.
 func (s *ResourceSearch) filterAndCheckPage(ctx context.Context, principal string, criteria model.SearchCriteria, result *model.SearchResult) ([]model.Resource, error) {
+	// Redact before the CEL filter so an anonymous expression cannot match on
+	// the hidden fields either.
+	if principal == constants.AnonymousPrincipal {
+		result.Resources = redactForAnonymous(result.Resources)
+	}
+
 	// Apply CEL filter if provided (before access control to reduce the number of resources to check).
 	// Note: applying this filter before access control and pagination can change the effective result set
 	// seen by the caller, which may cause pagination tokens (based on the unfiltered set) to skip or miss
@@ -756,6 +765,11 @@ func (s *ResourceSearch) QueryResourcesCount(
 	if !ok {
 		// This should not happen; the Auther always sets this or errors.
 		return nil, errors.NewValidation("missing principal in context")
+	}
+	if principal == constants.AnonymousPrincipal {
+		if err := validateAnonymousCriteria(publicCriteria); err != nil {
+			return nil, err
+		}
 	}
 
 	publicCount, err := s.resourceSearcher.CountPublic(ctx, publicCriteria)

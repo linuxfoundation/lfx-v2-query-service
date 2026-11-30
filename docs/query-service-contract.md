@@ -575,11 +575,36 @@ receives an empty `summaries` list with `complete: true` and the anonymous
 | OpenSearch filter | `public: true` only | All documents |
 | FGA check | Skipped | Batch check via NATS for non-public results only (`public: true` results skip the check) |
 | Cache-Control | `public, max-age=300` | Not set |
+| Restricted data fields | Removed from `data`; cannot be filtered on | Returned and filterable |
 
 Anonymous users are identified by the `_anonymous` principal. They only see
 resources where `public: true` was set in the `IndexingConfig`. Authenticated
 users query all matching documents first, then the service removes results that
 fail the FGA check.
+
+### Fields redacted for anonymous callers
+
+Some resource types carry `data` fields that are withheld from anonymous
+callers. The service removes them from every anonymous `GET /query/resources`
+result before `cel_filter` runs, so an anonymous CEL expression sees them as
+absent (`has(data.field)` is false) and cannot match on their values. An
+anonymous `filters`, `filters_all`, `filters_or` or `date_field` naming one of
+them is a `400` on both `GET /query/resources` and
+`GET /query/resources/count` when the query can return that type (its `type`,
+or any query without a `type`). For the same queries, an anonymous filter or
+`date_field` whose top-level name is empty or starts with `_` is also a `400`:
+`data` is a `flat_object`, and its internal `_value` and `_valueAndPath`
+subfields match every leaf value, including redacted ones. `group_by` and
+`metric` aggregate tags only, and these types carry no tag derived from a
+redacted field.
+
+| Type | Redacted fields |
+| --- | --- |
+| `project` | `autojoin_enabled`, `contact_email`, `created_at`, `entity_dissolution_date`, `entity_formation_document_url`, `formation_date`, `funding`, `funding_model`, `is_foundation`, `legal_entity_name`, `legal_entity_type`, `legal_parent_uid`, `updated_at` |
+
+`lfx-v2-project-service` applies the same redaction to its own anonymous
+project reads; keep the two lists in sync. The list lives in
+`internal/service/anonymous_redaction.go`.
 
 ## Access Control Flow
 
