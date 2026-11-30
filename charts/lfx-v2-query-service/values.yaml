@@ -176,6 +176,14 @@ heimdall:
   enabled: true
   add_middleware: false
   url: http://lfx-platform-heimdall.lfx.svc.cluster.local:4456
+  # allowAnonymous lets unauthenticated callers reach the data endpoints
+  # (/query/resources, /query/resources/count, /query/memberships/summary)
+  # as the "_anonymous" subject, which can read resources flagged public.
+  # The OpenAPI docs routes are always public regardless of this setting.
+  # Defaults to true to preserve existing behavior; set to false per
+  # environment to require OIDC authentication. Planned to default to false
+  # (or be removed) once every environment has it disabled.
+  allowAnonymous: true
 
 # Rate limiting configuration for org search endpoint
 orgSearch:
