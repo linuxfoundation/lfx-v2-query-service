@@ -24,6 +24,7 @@ import (
 
 	"github.com/opensearch-project/opensearch-go/v4"
 	"github.com/opensearch-project/opensearch-go/v4/opensearchapi"
+	"github.com/opensearch-project/opensearch-go/v4/signer"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
@@ -748,6 +749,9 @@ func NewSearcher(ctx context.Context, config Config) (port.ResourceSearcher, err
 	if (config.Username == "") != (config.Password == "") {
 		return nil, fmt.Errorf("OpenSearch username and password must both be configured")
 	}
+	if config.AWSSigV4 && config.Username != "" {
+		return nil, fmt.Errorf("OpenSearch AWS SigV4 signing and basic authentication are mutually exclusive")
+	}
 	if config.HistoryIndex == "" {
 		config.HistoryIndex = defaultHistoryIndex
 	}
@@ -755,11 +759,21 @@ func NewSearcher(ctx context.Context, config Config) (port.ResourceSearcher, err
 		return nil, fmt.Errorf("history index must be a dedicated concrete index name")
 	}
 
+	var requestSigner signer.Signer
+	if config.AWSSigV4 {
+		var errSigner error
+		requestSigner, errSigner = newAWSSigner(ctx, config.AWSRegion)
+		if errSigner != nil {
+			return nil, errSigner
+		}
+	}
+
 	opensearchClient, errpensearchClient := opensearchapi.NewClient(opensearchapi.Config{
 		Client: opensearch.Config{
 			Addresses: []string{config.URL},
 			Username:  config.Username,
 			Password:  config.Password,
+			Signer:    requestSigner,
 			Transport: otelhttp.NewTransport(
 				&http.Transport{
 					MaxIdleConnsPerHost:   10,
@@ -784,6 +798,7 @@ func NewSearcher(ctx context.Context, config Config) (port.ResourceSearcher, err
 	slog.InfoContext(ctx, "created OpenSearch client created successfully",
 		"url", config.URL,
 		"index", config.Index,
+		"aws_sigv4", config.AWSSigV4,
 	)
 
 	return &OpenSearchSearcher{

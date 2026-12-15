@@ -92,6 +92,10 @@ app:
     ## reader Secret if the cluster enforces index roles. Never set cleartext
     ## credentials in deployed values; the query role may read resources and
     ## resource-history-v1, but not resource-audit-deliveries-v1.
+    ## OPENSEARCH_AWS_SIGV4:      # default false - sign requests with the pod's IRSA role (Amazon OpenSearch Service
+    ##   value: "true"            # with fine-grained access control); mutually exclusive with OPENSEARCH_USERNAME
+    ## OPENSEARCH_AWS_REGION:     # default from AWS_REGION / the default chain - region used when signing
+    ##   value: us-west-2
     ## SUMMARY_REQUEST_TIMEOUT:   # default 30s, up to 5m - total deadline for /query/memberships/summary
     ##   value: 30s
     ## ACCESS_CHECK_CHUNK_BYTES:  # default 524288, 1..1048576 - soft ceiling on a batched access-check message
