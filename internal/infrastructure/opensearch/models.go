@@ -12,6 +12,12 @@ type Config struct {
 	HistoryIndex string `json:"history_index"`
 	Username     string `json:"-"`
 	Password     string `json:"-"`
+	// AWSSigV4 signs requests with the AWS credentials from the default
+	// chain (IRSA in EKS), for Amazon OpenSearch Service domains with
+	// fine-grained access control. Mutually exclusive with Username/Password.
+	AWSSigV4 bool `json:"aws_sigv4"`
+	// AWSRegion overrides the region from the default chain when signing.
+	AWSRegion string `json:"aws_region"`
 }
 
 // SearchResponse represents the OpenSearch search response

@@ -99,6 +99,44 @@ func newTestClient(t *testing.T, handler http.HandlerFunc) (*httpClient, *httpte
 	return &httpClient{baseURL: server.URL, client: apiClient}, server
 }
 
+func TestNewSearcherAWSSigV4SignsRequests(t *testing.T) {
+	// Static credentials from the environment, so the default chain never
+	// reads the developer's AWS profile or reaches the network.
+	t.Setenv("AWS_ACCESS_KEY_ID", "AKIDEXAMPLE")
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "secret")
+	t.Setenv("AWS_SESSION_TOKEN", "token")
+	t.Setenv("AWS_CONFIG_FILE", t.TempDir()+"/config")
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", t.TempDir()+"/credentials")
+	t.Setenv("AWS_PROFILE", "")
+
+	var gotAuth, gotToken, gotHash string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
+		gotToken = r.Header.Get("X-Amz-Security-Token")
+		gotHash = r.Header.Get("X-Amz-Content-Sha256")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"took":1,"timed_out":false,"_shards":{"total":1,"successful":1,"failed":0},"hits":{"total":{"value":0}},"aggregations":{}}`))
+	}))
+	t.Cleanup(server.Close)
+
+	searcher, err := NewSearcher(context.Background(), Config{
+		URL:       server.URL,
+		Index:     "resources",
+		AWSSigV4:  true,
+		AWSRegion: "us-west-2",
+	})
+	require.NoError(t, err)
+
+	client := searcher.(*OpenSearchSearcher).client.(*httpClient)
+	_, err = client.AggregationSearch(context.Background(), "resources", []byte(`{"size":0}`))
+	require.NoError(t, err)
+
+	assert.True(t, strings.HasPrefix(gotAuth, "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/"), gotAuth)
+	assert.Contains(t, gotAuth, "/us-west-2/es/aws4_request")
+	assert.Equal(t, "token", gotToken)
+	assert.NotEmpty(t, gotHash)
+}
+
 func TestHTTPClientAggregationSearch(t *testing.T) {
 	t.Run("returns the raw aggregations and refuses partial results", func(t *testing.T) {
 		var gotQuery string

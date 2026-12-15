@@ -194,6 +194,8 @@ func SearcherImpl(ctx context.Context) port.ResourceSearcher {
 			URL: opensearchURL, Index: opensearchIndex,
 			HistoryIndex: os.Getenv("OPENSEARCH_HISTORY_INDEX"),
 			Username:     os.Getenv("OPENSEARCH_USERNAME"), Password: os.Getenv("OPENSEARCH_PASSWORD"),
+			AWSSigV4:  envBool("OPENSEARCH_AWS_SIGV4", false),
+			AWSRegion: os.Getenv("OPENSEARCH_AWS_REGION"),
 		}
 
 		resourceSearcher, err = opensearch.NewSearcher(ctx, opensearchConfig)

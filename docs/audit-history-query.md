@@ -241,6 +241,9 @@ service, separate from generic current-resource reader credentials. If the
 cluster requires basic authentication, supply `OPENSEARCH_USERNAME` and
 `OPENSEARCH_PASSWORD` together through a Kubernetes Secret (never plain chart
 values); the same restricted identity must have current `resources` read access.
+On Amazon OpenSearch Service with fine-grained access control, set
+`OPENSEARCH_AWS_SIGV4=true` instead to sign requests with the pod's IRSA role;
+the role mapped to it needs the same access.
 The Helm
 rule is OIDC-only, but the service still checks every event. Set
 `OPENSEARCH_HISTORY_INDEX` only when the index name differs from

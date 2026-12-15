@@ -854,6 +854,29 @@ func TestNewSearcher(t *testing.T) {
 			expectedError:  true,
 			expectedErrMsg: "opensearch index is required",
 		},
+		{
+			name: "create searcher with AWS SigV4 signing",
+			config: Config{
+				URL:       "https://localhost:9200",
+				Index:     "test-index",
+				AWSSigV4:  true,
+				AWSRegion: "us-west-2",
+			},
+			expectedError: false,
+		},
+		{
+			name: "create searcher with AWS SigV4 signing and basic auth",
+			config: Config{
+				URL:       "https://localhost:9200",
+				Index:     "test-index",
+				Username:  "user",
+				Password:  "pass",
+				AWSSigV4:  true,
+				AWSRegion: "us-west-2",
+			},
+			expectedError:  true,
+			expectedErrMsg: "mutually exclusive",
+		},
 	}
 
 	assertion := assert.New(t)
