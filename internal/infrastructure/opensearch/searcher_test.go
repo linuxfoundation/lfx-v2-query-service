@@ -822,6 +822,8 @@ func TestOpenSearchSearcherConvertHit(t *testing.T) {
 }
 
 func TestNewSearcher(t *testing.T) {
+	setStaticAWSEnv(t)
+
 	tests := []struct {
 		name           string
 		config         Config
@@ -876,6 +878,16 @@ func TestNewSearcher(t *testing.T) {
 			},
 			expectedError:  true,
 			expectedErrMsg: "mutually exclusive",
+		},
+		{
+			name: "create searcher with AWS SigV4 signing and no region",
+			config: Config{
+				URL:      "https://localhost:9200",
+				Index:    "test-index",
+				AWSSigV4: true,
+			},
+			expectedError:  true,
+			expectedErrMsg: "region is required",
 		},
 	}
 

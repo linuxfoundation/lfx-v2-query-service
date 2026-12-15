@@ -22,11 +22,9 @@ import (
 	"github.com/linuxfoundation/lfx-v2-query-service/pkg/constants"
 	"github.com/linuxfoundation/lfx-v2-query-service/pkg/errors"
 
-	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/opensearch-project/opensearch-go/v4"
 	"github.com/opensearch-project/opensearch-go/v4/opensearchapi"
 	"github.com/opensearch-project/opensearch-go/v4/signer"
-	"github.com/opensearch-project/opensearch-go/v4/signer/awsv2"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
@@ -811,28 +809,4 @@ func NewSearcher(ctx context.Context, config Config) (port.ResourceSearcher, err
 		index:        config.Index,
 		historyIndex: config.HistoryIndex,
 	}, nil
-}
-
-// newAWSSigner returns a SigV4 signer for Amazon OpenSearch Service using the
-// default AWS credential chain, which picks up the IRSA web identity token in
-// EKS. Credentials are cached and refreshed by the SDK.
-func newAWSSigner(ctx context.Context, region string) (signer.Signer, error) {
-	var opts []func(*awsconfig.LoadOptions) error
-	if region != "" {
-		opts = append(opts, awsconfig.WithRegion(region))
-	}
-
-	awsCfg, err := awsconfig.LoadDefaultConfig(ctx, opts...)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load AWS config for OpenSearch signing: %w", err)
-	}
-	if awsCfg.Region == "" {
-		return nil, fmt.Errorf("an AWS region is required for OpenSearch signing")
-	}
-
-	awsSigner, err := awsv2.NewSigner(awsCfg)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create OpenSearch AWS signer: %w", err)
-	}
-	return awsSigner, nil
 }

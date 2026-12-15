@@ -100,14 +100,7 @@ func newTestClient(t *testing.T, handler http.HandlerFunc) (*httpClient, *httpte
 }
 
 func TestNewSearcherAWSSigV4SignsRequests(t *testing.T) {
-	// Static credentials from the environment, so the default chain never
-	// reads the developer's AWS profile or reaches the network.
-	t.Setenv("AWS_ACCESS_KEY_ID", "AKIDEXAMPLE")
-	t.Setenv("AWS_SECRET_ACCESS_KEY", "secret")
-	t.Setenv("AWS_SESSION_TOKEN", "token")
-	t.Setenv("AWS_CONFIG_FILE", t.TempDir()+"/config")
-	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", t.TempDir()+"/credentials")
-	t.Setenv("AWS_PROFILE", "")
+	setStaticAWSEnv(t)
 
 	var gotAuth, gotToken, gotHash string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
