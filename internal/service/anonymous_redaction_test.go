@@ -28,16 +28,24 @@ func redactionTestProjectData() map[string]any {
 		"stage":                         "Active",
 		"autojoin_enabled":              true,
 		"contact_email":                 "contact@example.com",
+		"contribution_agreement_needed": "Yes",
+		"contribution_agreement_url":    "https://example.com/agreement.pdf",
 		"created_at":                    "2026-01-01T00:00:00Z",
+		"data_license":                  "CDLA-Permissive-2.0",
+		"documentation_license":         "CC-BY-4.0",
 		"entity_dissolution_date":       "2026-02-01",
 		"entity_formation_document_url": "https://example.com/formation.pdf",
 		"formation_date":                "2020-01-01",
 		"funding":                       "Funded",
 		"funding_model":                 []any{"Membership"},
+		"governance_document_url":       "https://example.com/governance.pdf",
+		"has_repositories":              false,
 		"is_foundation":                 true,
 		"legal_entity_name":             "Example Foundation Inc.",
 		"legal_entity_type":             "Subsidiary",
 		"legal_parent_uid":              "00000000-0000-0000-0000-000000000002",
+		"software_license":              "Apache-2.0",
+		"specification_license":         "Community Specification License 1.0",
 		"updated_at":                    "2026-01-02T00:00:00Z",
 	}
 }
@@ -90,6 +98,21 @@ func TestValidateAnonymousCriteria(t *testing.T) {
 		{
 			name:     "redacted field in filters",
 			criteria: model.SearchCriteria{ResourceType: &project, Filters: []model.FieldFilter{{Field: "data.legal_entity_name", Value: "x"}}},
+			wantErr:  true,
+		},
+		{
+			name:     "license field in filters",
+			criteria: model.SearchCriteria{ResourceType: &project, Filters: []model.FieldFilter{{Field: "data.software_license", Value: "Apache-2.0"}}},
+			wantErr:  true,
+		},
+		{
+			name:     "governance document field in filters_or",
+			criteria: model.SearchCriteria{ResourceType: &project, FiltersOr: []model.FieldFilter{{Field: "data.slug", Value: "x"}, {Field: "data.governance_document_url", Value: "x"}}},
+			wantErr:  true,
+		},
+		{
+			name:     "agreement field addressed through a subfield",
+			criteria: model.SearchCriteria{ResourceType: &project, FiltersAll: []model.FieldFilter{{Field: "data.contribution_agreement_needed.keyword", Value: "Yes"}}},
 			wantErr:  true,
 		},
 		{
