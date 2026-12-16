@@ -600,7 +600,7 @@ redacted field.
 
 | Type | Redacted fields |
 | --- | --- |
-| `project` | `autojoin_enabled`, `contact_email`, `created_at`, `entity_dissolution_date`, `entity_formation_document_url`, `formation_date`, `funding`, `funding_model`, `is_foundation`, `legal_entity_name`, `legal_entity_type`, `legal_parent_uid`, `updated_at` |
+| `project` | `autojoin_enabled`, `contact_email`, `contribution_agreement_needed`, `contribution_agreement_url`, `created_at`, `data_license`, `documentation_license`, `entity_dissolution_date`, `entity_formation_document_url`, `formation_date`, `funding`, `funding_model`, `governance_document_url`, `has_repositories`, `is_foundation`, `legal_entity_name`, `legal_entity_type`, `legal_parent_uid`, `software_license`, `specification_license`, `updated_at` |
 
 `lfx-v2-project-service` applies the same redaction to its own anonymous
 project reads; keep the two lists in sync. The list lives in
