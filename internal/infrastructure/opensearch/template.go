@@ -54,7 +54,10 @@ const criteriaSource = `
             "fields": [
               "name_and_aliases",
               "name_and_aliases._2gram",
-              "name_and_aliases._3gram"
+              "name_and_aliases._3gram",
+              "name_and_aliases.folded",
+              "name_and_aliases.folded._2gram",
+              "name_and_aliases.folded._3gram"
             ]
           }
         }

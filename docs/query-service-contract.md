@@ -70,7 +70,7 @@ grants history access nor changes pagination. See the
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `v` | int (required) | API version, must be `1` |
-| `name` | string | Typeahead/prefix search on `name_and_aliases`. Every term must match; the last term matches as a prefix. See [Name Search](#name-search) |
+| `name` | string | Typeahead/prefix search on `name_and_aliases`. Every term must match; the last term matches as a prefix. Matching ignores accents (`Kiripolsky` finds `Kiripolský`). See [Name Search](#name-search) |
 | `type` | string | Filter by `object_type` (e.g. `committee`) |
 | `parent` | string | Filter by `parent_refs` (format: `project:uuid`) |
 | `tags` | []string | OR filter, any tag matches |
@@ -688,7 +688,7 @@ resource to be discoverable and accessible:
 | `object_type` | Type filtering (`type=` param) | Resource won't match type queries |
 | `object_id` | Debug lookup and warning-log context for the source resource ID | Harder to trace an indexed document back to the owning resource |
 | `parent_refs` | Parent filtering (`parent=` param) | Resource won't appear in parent queries |
-| `name_and_aliases` | Typeahead search (`name=` param) | Resource won't appear in name searches |
+| `name_and_aliases` | Typeahead search (`name=` param), including its accent-folded `name_and_aliases.folded` subfield | Resource won't appear in name searches |
 | `tags` | Tag filtering; the only aggregatable dimension (`group_by`, `metric=cardinality:`) | Resource won't match tag queries or appear in grouped counts |
 | `public` | Marks the resource as public: skips the FGA check for all callers (`BuildMessage` returns it without checking when `public` is true) and lets anonymous callers see it via the `public: true` filter | Anonymous users can't see it; setting it incorrectly exposes a private resource to everyone |
 | `access_check_object` | Identifies FGA object to check | Non-public resource treated as unauthorized and excluded from results (legacy/malformed document) |
@@ -721,6 +721,21 @@ The `name` parameter runs a `multi_match` of type `bool_prefix` with
 `operator: and` against `name_and_aliases` and its `_2gram` / `_3gram` shingle
 subfields. Every term in the query must match the document; the final term
 matches as a prefix so the field behaves as a typeahead while the user types.
+
+The same query also runs against `name_and_aliases.folded` and its `_2gram` /
+`_3gram` subfields. The indexer maps that subfield with a `name_folding`
+analyzer (`standard` tokenizer, `lowercase`, `asciifolding`), which folds both
+the indexed name and the query text, so accents are ignored: `Kiripolsky`,
+`kiripol` and `Kiripolský` all find `Andrej Kiripolský`. Each field is
+matched on its own, so a document matches when every term matches in either the
+original or the folded field; the original fields keep every earlier match, and
+an exact-accent query still scores higher on them.
+
+Indexes created by the indexer's chart get the subfield at creation. An existing
+index needs the indexer's `opensearch.nameFoldingMigrationJob`, which adds the
+analyzer and mapping and backfills existing documents. Until it has run, the
+folded fields are simply absent: the query still succeeds and returns the
+original-field matches, so this service can be deployed first.
 
 Because terms are AND-ed, adding a word can never broaden the result set. The
 matches for `Cloud Native Computing` are a subset of those for `Cloud Native` —
