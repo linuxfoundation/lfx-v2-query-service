@@ -911,7 +911,9 @@ Clause-count rules:
 
 - Each `tags`, `tags_all`, `filters`, `filters_all` value is 1 clause.
 - `filters_or` adds 1 wrapping clause plus 1 per value.
-- `type`, `parent`, `name`, and the date range each add 1 clause.
+- `type`, `parent`, and the date range each add 1 clause.
+- `name` adds several clauses: its `multi_match` expands across six fields (see
+  [Name Search](#name-search)) and grows with the number of words in the query.
 - Every request adds 1 fixed clause (`latest: true`).
 - Anonymous queries and count subqueries add public/private clauses as needed;
   the count route's grouped/metric search adds one `terms` clause holding the
