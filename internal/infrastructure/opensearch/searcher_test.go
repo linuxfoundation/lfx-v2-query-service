@@ -1081,9 +1081,9 @@ func mustMarshal(v any) []byte {
 	return b
 }
 
-// publicCountBodies pins the /_count request body byte-for-byte to the output
-// of main's template at 4a77587, including PR #70's name operator:and.
-// Existing callers must keep receiving the same public count as main.
+// publicCountBodies pins the /_count request body byte-for-byte, including the
+// name query's operator:and and accent-folded fields. Changing a body can change
+// the public count existing callers receive, so update it only deliberately.
 var publicCountBodies = []struct {
 	name     string
 	criteria model.SearchCriteria
