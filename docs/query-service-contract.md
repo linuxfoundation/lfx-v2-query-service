@@ -724,9 +724,11 @@ matches as a prefix so the field behaves as a typeahead while the user types.
 
 The same query also runs against `name_and_aliases.folded` and its `_2gram` /
 `_3gram` subfields. The indexer maps that subfield with a `name_folding`
-analyzer (`standard` tokenizer, `lowercase`, `asciifolding`), which folds both
-the indexed name and the query text, so accents are ignored: `Kiripolsky`,
-`kiripol` and `Kiripolský` all find `Andrej Kiripolský`. Each field is
+analyzer (`standard` tokenizer, `lowercase`, removal of combining accents U+0300
+to U+036F, `asciifolding`), which folds both the indexed name and the query
+text, so accents are ignored: `Kiripolsky`, `kiripol` and `Kiripolský` all find
+`Andrej Kiripolský`. This holds whether an accented letter is stored or typed as
+one character (`ý`) or as a letter followed by a combining accent. Each field is
 matched on its own, so a document matches when every term matches in either the
 original or the folded field; the original fields keep every earlier match, and
 an exact-accent query still scores higher on them.
